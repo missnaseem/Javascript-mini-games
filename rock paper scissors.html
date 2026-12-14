@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rock Paper Scissors</title>
+  <style>
+    body {
+      background: linear-gradient(to right, #83a4d4, #b6fbff);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+    h1 {
+      color: #333;
+      margin-bottom: 20px;
+    }
+    .choices {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+    .choice-btn {
+      font-size: 30px;
+      padding: 15px 20px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      background-color: #ffffff;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+      transition: transform 0.2s;
+    }
+    .choice-btn:hover {
+      transform: scale(1.1);
+    }
+    .result {
+      font-size: 20px;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+    .scoreboard {
+      margin-top: 10px;
+      font-size: 18px;
+    }
+    #restart {
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 16px;
+      background-color: #28a745;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    #restart:hover {
+      background-color: #218838;
+    }
+  </style>
+</head>
+<body>
+  <h1>Rock Paper Scissors</h1>
+  <div class="choices">
+    <button class="choice-btn" onclick="playGame('rock')">✊ Rock</button>
+    <button class="choice-btn" onclick="playGame('paper')">📄 Paper</button>
+    <button class="choice-btn" onclick="playGame('scissors')">✂️ Scissors</button>
+  </div>
+  <div class="result" id="result"></div>
+  <div class="scoreboard">
+    You: <span id="userScore">0</span> |
+    Computer: <span id="computerScore">0</span>
+  </div>
+  <button id="restart" onclick="restartGame()">Restart</button>
+
+  <script>
+    let userScore = 0;
+    let computerScore = 0;
+
+    function playGame(userChoice) {
+      const choices = ['rock', 'paper', 'scissors'];
+      const computerChoice = choices[Math.floor(Math.random() * 3)];
+
+      const result = getResult(userChoice, computerChoice);
+
+      if (result === 'win') {
+        userScore++;
+        document.getElementById('result').textContent = `You win! ${userChoice} beats ${computerChoice}`;
+      } else if (result === 'lose') {
+        computerScore++;
+        document.getElementById('result').textContent = `You lose! ${computerChoice} beats ${userChoice}`;
+      } else {
+        document.getElementById('result').textContent = `It's a draw! You both chose ${userChoice}`;
+      }
+
+      document.getElementById('userScore').textContent = userScore;
+      document.getElementById('computerScore').textContent = computerScore;
+    }
+
+    function getResult(user, comp) {
+      if (user === comp) return 'draw';
+      if (
+        (user === 'rock' && comp === 'scissors') ||
+        (user === 'paper' && comp === 'rock') ||
+        (user === 'scissors' && comp === 'paper')
+      ) {
+        return 'win';
+      } else {
+        return 'lose';
+      }
+    }
+
+    function restartGame() {
+      userScore = 0;
+      computerScore = 0;
+      document.getElementById('result').textContent = '';
+      document.getElementById('userScore').textContent = '0';
+      document.getElementById('computerScore').textContent = '0';
+    }
+  </script>
+</body>
+</html>
+
+
+

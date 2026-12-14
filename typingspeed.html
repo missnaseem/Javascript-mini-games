@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Typing Speed Test - Sequential Statements</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap');
+  body {
+    background: linear-gradient(135deg, #fcd1bb, #e787ce, #e48894, #f5126d);
+    font-family: 'Poppins', sans-serif;
+    color: #3e3e3e;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 40px 20px;
+  }
+  h1 {
+    margin-bottom: 15px;
+    font-weight: 600;
+    color: #5a3e36;
+    text-shadow: 1px 1px 2px #fff3e6;
+  }
+  #statement {
+    font-size: 26px;
+    background: #fff9e6;
+    border-radius: 15px;
+    padding: 25px 30px;
+    max-width: 800px;
+    margin-bottom: 25px;
+    min-height: 10px;
+    user-select: none;
+    box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+  }
+  #statement span.correct {
+    color: #3bb54a;
+    background-color: #d4f0c5;
+    border-radius: 4px;
+  }
+  #statement span.incorrect {
+    color: #d64545;
+    background-color: #f9c6c6;
+    border-radius: 4px;
+  }
+  #inputBox {
+    font-size: 22px;
+    padding: 15px 20px;
+    width: 800px;
+    border-radius: 12px;
+    border: 2px solid #f7c948;
+    outline: none;
+    margin-bottom: 20px;
+    box-shadow: 0 6px 10px rgba(247,201,72,0.3);
+    transition: border-color 0.3s;
+  }
+  #inputBox:focus {
+    border-color: #ff7e5f;
+    box-shadow: 0 6px 15px rgba(255,126,95,0.5);
+  }
+  #inputBox:disabled {
+    background-color: #f4f0e6;
+    border-color: #d4cfc4;
+    color: #9a9a9a;
+  }
+  #controls {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 25px;
+  }
+  button {
+    padding: 14px 30px;
+    font-size: 18px;
+    background-color: #ff7e5f;
+    border: none;
+    border-radius: 12px;
+    color: white;
+    cursor: pointer;
+    user-select: none;
+    font-weight: 600;
+    box-shadow: 0 6px 10px rgba(255,126,95,0.6);
+    transition: background-color 0.3s;
+  }
+  button:hover:not(:disabled) {
+    background-color: #f76c42;
+  }
+  button:disabled {
+    background-color: #e0bfa5;
+    cursor: not-allowed;
+  }
+  #progressTimer {
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 15px;
+    color: #5a3e36;
+    text-shadow: 0 0 3px #fff7d6;
+  }
+  #stats {
+    margin-top: 30px;
+    font-size: 24px;
+    font-weight: 700;
+    color: #5a3e36;
+    text-shadow: 0 1px 2px #fff4dd;
+  }
+</style>
+</head>
+<body>
+
+<h1>Typing Speed Test - Sequential Statements</h1>
+
+<div id="progressTimer">
+  <span id="progress">Statement 1 / 5</span> &nbsp;&nbsp;|&nbsp;&nbsp; 
+  <span>Time: <span id="timer">0</span> sec</span>
+</div>
+
+<div id="statement">Click Start to begin typing test!</div>
+
+<input id="inputBox" type="text" placeholder="Start typing here..." disabled autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+
+<div id="controls">
+  <button id="startBtn">Start</button>
+  <button id="restartBtn" disabled>Restart</button>
+</div>
+
+<div id="stats"></div>
+
+<script>
+  const statements = [
+    "The quick brown fox jumps over the lazy dog.",
+    "Practice makes perfect.",
+    "Never give up on your dreams.",
+    "Consistency is the key to success.",
+    "Believe you can and you're halfway there."
+  ];
+
+  const statementEl = document.getElementById('statement');
+  const inputBox = document.getElementById('inputBox');
+  const progressEl = document.getElementById('progress');
+  const startBtn = document.getElementById('startBtn');
+  const restartBtn = document.getElementById('restartBtn');
+  const statsEl = document.getElementById('stats');
+  const timerEl = document.getElementById('timer');
+
+  let currentIndex = 0;
+  let totalTyped = 0;
+  let correctChars = 0;
+  let startTime = null;
+  let ended = false;
+  let timerInterval;
+
+  function displayStatement(text) {
+    statementEl.innerHTML = '';
+    for (let char of text) {
+      const span = document.createElement('span');
+      span.textContent = char;
+      statementEl.appendChild(span);
+    }
+  }
+
+  function updateProgress() {
+    progressEl.textContent = `Statement ${currentIndex + 1} / ${statements.length}`;
+  }
+
+  function calculateWPM() {
+    if (!startTime) return 0;
+    const elapsedMinutes = (Date.now() - startTime) / 60000;
+    return Math.round((correctChars / 5) / elapsedMinutes);
+  }
+
+  function calculateAccuracy() {
+    if (totalTyped === 0) return 100;
+    return Math.round((correctChars / totalTyped) * 100);
+  }
+
+  function resetTest() {
+    currentIndex = 0;
+    totalTyped = 0;
+    correctChars = 0;
+    startTime = null;
+    ended = false;
+    statsEl.textContent = '';
+    inputBox.value = '';
+    inputBox.disabled = true;
+    startBtn.disabled = false;
+    restartBtn.disabled = true;
+    updateProgress();
+    statementEl.textContent = 'Click Start to begin typing test!';
+    timerEl.textContent = '0';
+    clearInterval(timerInterval);
+  }
+
+  function startTimer() {
+    startTime = Date.now();
+    timerInterval = setInterval(() => {
+      const seconds = Math.floor((Date.now() - startTime) / 1000);
+      timerEl.textContent = seconds;
+    }, 1000);
+  }
+
+  function stopTimer() {
+    clearInterval(timerInterval);
+  }
+
+  function startTest() {
+    startBtn.disabled = true;
+    restartBtn.disabled = false;
+    inputBox.disabled = false;
+    inputBox.value = '';
+    inputBox.focus();
+    currentIndex = 0;
+    totalTyped = 0;
+    correctChars = 0;
+    ended = false;
+    statsEl.textContent = '';
+    updateProgress();
+    displayStatement(statements[currentIndex]);
+    startTimer();
+  }
+
+  function updateHighlight() {
+    const input = inputBox.value;
+    const spans = statementEl.querySelectorAll('span');
+    let correctCharsInThis = 0;
+
+    for(let i = 0; i < spans.length; i++) {
+      const char = input[i];
+      if (char == null) {
+        spans[i].classList.remove('correct', 'incorrect');
+      } else if (char === spans[i].textContent) {
+        spans[i].classList.add('correct');
+        spans[i].classList.remove('incorrect');
+        correctCharsInThis++;
+      } else {
+        spans[i].classList.add('incorrect');
+        spans[i].classList.remove('correct');
+      }
+    }
+
+    return {correctCharsInThis, totalCharsTyped: input.length};
+  }
+
+  inputBox.addEventListener('input', () => {
+    if (ended) return;
+
+    const {correctCharsInThis, totalCharsTyped} = updateHighlight();
+
+    // update total typed and correct chars - careful to count increments only
+    const deltaTyped = totalCharsTyped - (inputBox.lastLength || 0);
+    const deltaCorrect = correctCharsInThis - (inputBox.lastCorrect || 0);
+    if(deltaTyped > 0) totalTyped += deltaTyped;
+    if(deltaCorrect > 0) correctChars += deltaCorrect;
+
+    inputBox.lastLength = totalCharsTyped;
+    inputBox.lastCorrect = correctCharsInThis;
+
+    // check if full statement typed correctly
+    if(inputBox.value === statements[currentIndex]) {
+      currentIndex++;
+      if(currentIndex < statements.length) {
+        updateProgress();
+        displayStatement(statements[currentIndex]);
+        inputBox.value = '';
+        inputBox.lastLength = 0;
+        inputBox.lastCorrect = 0;
+      } else {
+        // test finished
+        ended = true;
+        stopTimer();
+        inputBox.disabled = true;
+        startBtn.disabled = false;
+        restartBtn.disabled = true;
+        const wpm = calculateWPM();
+        const accuracy = calculateAccuracy();
+        statsEl.textContent = `Test completed! WPM: ${wpm} | Accuracy: ${accuracy}%`;
+        progressEl.textContent = `All statements completed!`;
+      }
+    }
+  });
+
+  startBtn.addEventListener('click', startTest);
+  restartBtn.addEventListener('click', resetTest);
+
+  resetTest();
+</script>
+
+</body>
+</html>

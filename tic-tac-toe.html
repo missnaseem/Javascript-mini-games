@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tic Tac Toe ✨</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #74ebd5, #dfa8eb);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      color: #222;
+      text-align: center;
+    }
+
+    h1 { font-size: 4rem; margin-bottom: 10px; color: #fff; text-shadow: 1px 1px 4px rgba(0,0,0,0.3); }
+
+    #status, #score, #round {
+      font-size: 1.2rem;
+      margin: 10px 0;
+      color: #fff;
+      text-shadow: 1px 1px 4px rgba(0,0,0,0.3);
+    }
+
+    .board {
+      display: none;
+      grid-template-columns: repeat(3, 100px);
+      gap: 15px;
+      padding: 20px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .cell {
+      width: 100px;
+      height: 100px;
+      background-color: rgba(119, 117, 117, 0.2);
+      border-radius: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: #333;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .cell:hover {
+      background-color: rgba(255, 255, 255, 0.35);
+      transform: scale(1.15);
+    }
+
+    button {
+      margin-top: 20px;
+      padding: 10px 25px;
+      font-size: 1rem;
+      background-color: #fff;
+      color: #333;
+      border: none;
+      border-radius: 30px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background-color: #e18888;
+      transform: translateY(-2px);
+    }
+
+    #nameInputForm {
+      margin-bottom: 20px;
+    }
+
+    #nameInputForm input {
+      padding: 10px;
+      margin: 5px;
+      border-radius: 10px;
+      border: none;
+      width: 150px;
+    }
+
+    @media (max-width: 400px) {
+      .board {
+        grid-template-columns: repeat(3, 80px);
+        gap: 10px;
+      }
+      .cell {
+        width: 80px;
+        height: 80px;
+        font-size: 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>✨ Tic Tac Toe</h1>
+
+  <form id="nameInputForm">
+    <input type="text" id="playerXName" placeholder="Player X Name" required />
+    <input type="text" id="playerOName" placeholder="Player O Name" required />
+    <button type="submit">Start Game</button>
+  </form>
+
+  <div id="round"></div>
+  <div id="score"></div>
+  <div id="status"></div>
+  <div class="board" id="board"></div>
+  <button onclick="restartGame()" style="display:none;">Restart Game</button>
+
+  <script>
+    class Player {
+      constructor(symbol, name) {
+        this.symbol = symbol;
+        this.name = name;
+        this.score = 0;
+      }
+    }
+
+    class TicTacToe {
+      constructor(playerXName, playerOName) {
+        this.players = {
+          X: new Player('X', playerXName),
+          O: new Player('O', playerOName)
+        };
+        this.currentPlayer = 'X';
+        this.board = Array(9).fill('');
+        this.gameOver = false;
+        this.round = 1;
+        this.maxRounds = 3;
+
+        this.statusEl = document.getElementById('status');
+        this.boardEl = document.getElementById('board');
+        this.scoreEl = document.getElementById('score');
+        this.roundEl = document.getElementById('round');
+        this.restartBtn = document.querySelector('button[onclick="restartGame()"]');
+
+        this.renderBoard();
+        this.updateDisplay();
+        this.boardEl.style.display = 'grid';
+        this.restartBtn.style.display = 'inline-block';
+      }
+
+      renderBoard() {
+        this.boardEl.innerHTML = '';
+        this.board.forEach((cell, i) => {
+          const cellEl = document.createElement('div');
+          cellEl.className = 'cell';
+          cellEl.textContent = cell;
+          cellEl.addEventListener('click', () => this.makeMove(i));
+          this.boardEl.appendChild(cellEl);
+        });
+      }
+
+      makeMove(index) {
+        if (this.board[index] || this.gameOver) return;
+
+        const player = this.players[this.currentPlayer];
+        this.board[index] = this.currentPlayer;
+        this.renderBoard();
+
+        if (this.checkWin(this.currentPlayer)) {
+          player.score++;
+          this.statusEl.textContent = `🎉 ${player.name} wins this round!`;
+          this.gameOver = true;
+          setTimeout(() => this.nextRound(), 1500);
+        } else if (this.board.every(cell => cell !== '')) {
+          this.statusEl.textContent = `🤝 It's a Draw!`;
+          this.gameOver = true;
+          setTimeout(() => this.nextRound(), 1500);
+        } else {
+          this.currentPlayer = this.currentPlayer === 'X' ? 'O' : 'X';
+          this.statusEl.textContent = `${this.players[this.currentPlayer].name}'s Turn`;
+        }
+      }
+
+      checkWin(symbol) {
+        const winPatterns = [
+          [0,1,2],[3,4,5],[6,7,8],
+          [0,3,6],[1,4,7],[2,5,8],
+          [0,4,8],[2,4,6]
+        ];
+        return winPatterns.some(pattern =>
+          pattern.every(index => this.board[index] === symbol)
+        );
+      }
+
+      nextRound() {
+        if (this.round >= this.maxRounds) {
+          const { X, O } = this.players;
+          if (X.score > O.score) {
+            this.statusEl.textContent = `🏆 ${X.name} wins the match!`;
+          } else if (O.score > X.score) {
+            this.statusEl.textContent = `🏆 ${O.name} wins the match!`;
+          } else {
+            this.statusEl.textContent = `🔁 The match is drawn!`;
+          }
+          return;
+        }
+
+        this.round++;
+        this.board = Array(9).fill('');
+        this.gameOver = false;
+        this.currentPlayer = this.round % 2 === 1 ? 'X' : 'O';
+        this.renderBoard();
+        this.updateDisplay();
+      }
+
+      updateDisplay() {
+        this.roundEl.textContent = `Round: ${this.round} / ${this.maxRounds}`;
+        this.scoreEl.textContent = `${this.players.X.name}: ${this.players.X.score} | ${this.players.O.name}: ${this.players.O.score}`;
+        this.statusEl.textContent = `${this.players[this.currentPlayer].name}'s Turn`;
+      }
+
+      restart() {
+        this.players.X.score = 0;
+        this.players.O.score = 0;
+        this.round = 1;
+        this.board = Array(9).fill('');
+        this.gameOver = false;
+        this.currentPlayer = 'X';
+        this.renderBoard();
+        this.updateDisplay();
+      }
+    }
+
+    let game;
+
+    document.getElementById('nameInputForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const nameX = document.getElementById('playerXName').value.trim();
+      const nameO = document.getElementById('playerOName').value.trim();
+      if (!nameX || !nameO) return alert('Please enter both names.');
+      this.style.display = 'none';
+      game = new TicTacToe(nameX, nameO);
+    });
+
+    function restartGame() {
+      game.restart();
+    }
+  </script>
+
+</body>
+</html>

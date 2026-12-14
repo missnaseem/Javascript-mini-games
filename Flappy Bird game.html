@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flying ball Game</title>
+  <style>
+    body {
+      margin: 0;
+      background: linear-gradient(to bottom, #87ceeb, #ffffff);
+      font-family: 'Segoe UI', sans-serif;
+      text-align: center;
+    }
+    canvas {
+      display: block;
+      margin: 20px auto;
+      background: #fff;
+      border: 2px solid #000;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    }
+    #start-btn {
+      padding: 10px 25px;
+      font-size: 18px;
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    #start-btn:hover {
+      background-color: #45a049;
+    }
+    #score-board {
+      font-size: 20px;
+      margin-top: 10px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>🏐 Flying ball Game</h1>
+  <button id="start-btn">Start Game</button>
+  <div id="score-board">Score: 0 | Lives: 3</div>
+  <canvas id="gameCanvas" width="600" height="500"></canvas>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const startBtn = document.getElementById("start-btn");
+    const scoreBoard = document.getElementById("score-board");
+
+    let bird, pipes, gravity, lift, velocity, score, lives, gameRunning, gameStarted;
+
+    function resetGame() {
+      bird = { x: 80, y: canvas.height / 2, radius: 12 };
+      gravity = 0.4; // easier gravity
+      lift = -9;
+      velocity = 0;
+      score = 0;
+      lives = 3;
+      pipes = [];
+      gameRunning = false;
+      gameStarted = false;
+      scoreBoard.textContent = `Score: ${score} | Lives: ${lives}`;
+      drawIntro();
+    }
+
+    function createPipe() {
+      const gap = 160; // wider gap
+      const top = Math.floor(Math.random() * (canvas.height - gap - 50)) + 20;
+      return {
+        x: canvas.width,
+        top,
+        bottom: top + gap,
+        width: 40,
+        passed: false,
+      };
+    }
+
+    function drawBird() {
+      ctx.beginPath();
+      ctx.arc(bird.x, bird.y, bird.radius, 0, Math.PI * 2);
+      ctx.fillStyle = "yellow";
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    function drawPipe(pipe) {
+      ctx.fillStyle = "green";
+      ctx.fillRect(pipe.x, 0, pipe.width, pipe.top);
+      ctx.fillRect(pipe.x, pipe.bottom, pipe.width, canvas.height - pipe.bottom);
+    }
+
+    function update() {
+      velocity += gravity;
+      bird.y += velocity;
+
+      if (bird.y + bird.radius > canvas.height || bird.y - bird.radius < 0) {
+        loseLife();
+      }
+
+      for (let i = pipes.length - 1; i >= 0; i--) {
+        const pipe = pipes[i];
+        pipe.x -= 1.5; // slower pipes
+
+        if (
+          bird.x + bird.radius > pipe.x &&
+          bird.x - bird.radius < pipe.x + pipe.width &&
+          (bird.y - bird.radius < pipe.top || bird.y + bird.radius > pipe.bottom)
+        ) {
+          loseLife();
+        }
+
+        if (pipe.x + pipe.width < bird.x && !pipe.passed) {
+          score++;
+          pipe.passed = true;
+          scoreBoard.textContent = `Score: ${score} | Lives: ${lives}`;
+        }
+
+        if (pipe.x + pipe.width < 0) {
+          pipes.splice(i, 1);
+        }
+      }
+
+      if (pipes.length === 0 || pipes[pipes.length - 1].x < canvas.width - 180) {
+        pipes.push(createPipe());
+      }
+    }
+
+    function loseLife() {
+      lives--;
+      if (lives <= 0) {
+        gameRunning = false;
+        gameStarted = false;
+        scoreBoard.textContent = `Game Over! Final Score: ${score}`;
+        startBtn.style.display = "inline-block";
+      } else {
+        bird.y = canvas.height / 2;
+        velocity = 0;
+        pipes = [];
+        pipes.push(createPipe());
+        scoreBoard.textContent = `Score: ${score} | Lives: ${lives}`;
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawBird();
+      pipes.forEach(drawPipe);
+    }
+
+    function gameLoop() {
+      if (!gameRunning) return;
+      update();
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function drawIntro() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "black";
+      ctx.font = "20px Arial";
+      ctx.fillText("Press Start, then use ⬆️ or Space to Fly!", 30, canvas.height /2);
+    }
+
+    document.addEventListener("keydown", e => {
+      if ((e.code === "ArrowUp" || e.code === "Space") && gameStarted) {
+        velocity = lift;
+      }
+    });
+
+    startBtn.onclick = () => {
+      resetGame();
+      gameRunning = true;
+      gameStarted = true;
+      startBtn.style.display = "none";
+      pipes.push(createPipe());
+      gameLoop();
+    };
+
+    resetGame();
+  </script>
+</body>
+</html>
+
+
+

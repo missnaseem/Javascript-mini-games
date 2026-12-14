@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Balloon Pop Game</title>
+<style>
+  body {
+    background: linear-gradient(to bottom, #87ceeb, #fff);
+    font-family: Arial, sans-serif;
+    text-align: center;
+    margin: 0;
+    overflow: hidden;
+    user-select: none;
+  }
+  #gameContainer {
+    position: relative;
+    width: 100vw;
+    height: 90vh;
+    overflow: hidden;
+    background: #cceeff;
+    border: 4px solid #3399ff;
+  }
+  .balloon {
+    position: absolute;
+    font-size: 40px;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.3s ease;
+  }
+  #scoreBoard {
+    font-size: 24px;
+    margin: 10px 0;
+  }
+  #lives {
+    font-size: 24px;
+    margin-bottom: 10px;
+  }
+  #restartBtn {
+    padding: 10px 20px;
+    font-size: 18px;
+    background-color: #3399ff;
+    border: none;
+    border-radius: 6px;
+    color: white;
+    cursor: pointer;
+    margin-bottom: 15px;
+  }
+  #restartBtn:hover {
+    background-color: #2673cc;
+  }
+</style>
+</head>
+<body>
+
+<h1>🎈 Balloon Pop Game 🎈</h1>
+<h2>INSTRUCTIONS: click skip bombs to survive your lives</h2>
+<div id="scoreBoard">Score: 0</div>
+<div id="lives">Lives: ❤️❤️❤️</div>
+<button id="restartBtn">Restart Game</button>
+<div id="gameContainer"></div>
+
+<script>
+  const gameContainer = document.getElementById('gameContainer');
+  const scoreBoard = document.getElementById('scoreBoard');
+  const livesDisplay = document.getElementById('lives');
+  const restartBtn = document.getElementById('restartBtn');
+
+  const balloonEmojis = ['🎈', '🎉', '🎊', '🎀', '🎗', '🏮', '🍍', '🥝', '🎂', '🍊'];
+  const bombEmoji = '💣';
+
+  let balloons = [];
+  let score = 0;
+  let lives = 3;
+  let gameOver = false;
+  let spawnInterval;
+  let speedIncreaseInterval;
+  let balloonSpeed = 1.5; // pixels per frame, increases later
+
+  function updateLives() {
+    let hearts = '❤️'.repeat(lives);
+    let broken = '💔'.repeat(3 - lives);
+    livesDisplay.textContent = `Lives: ${hearts}${broken}`;
+  }
+
+  function createBalloon() {
+    if (gameOver) return;
+
+    const balloon = document.createElement('div');
+    const isBomb = Math.random() < 0.15; // 15% chance bomb
+    balloon.classList.add('balloon');
+    balloon.style.left = Math.random() * (gameContainer.clientWidth - 50) + 'px';
+    balloon.style.bottom = '-50px';
+    balloon.dataset.isBomb = isBomb;
+
+    balloon.textContent = isBomb ? bombEmoji : balloonEmojis[Math.floor(Math.random() * balloonEmojis.length)];
+    gameContainer.appendChild(balloon);
+
+    balloons.push({
+      element: balloon,
+      speed: balloonSpeed + Math.random(), // small random speed variation
+      isBomb: isBomb
+    });
+
+    balloon.addEventListener('mousedown', () => {
+      if (gameOver) return;
+      if (balloon.dataset.isBomb === 'true') {
+        // Bomb clicked
+        lives--;
+        updateLives();
+        balloon.textContent = '💥';
+        balloon.style.pointerEvents = 'none';
+
+        if (lives <= 0) {
+          endGame();
+        }
+      } else {
+        // Balloon clicked
+        score++;
+        scoreBoard.textContent = `Score: ${score}`;
+        balloon.textContent = '💥';
+        balloon.style.pointerEvents = 'none';
+      }
+      setTimeout(() => {
+        balloon.remove();
+        balloons = balloons.filter(b => b.element !== balloon);
+      }, 400);
+    });
+  }
+
+  function updateBalloons() {
+    if (gameOver) return;
+
+    for (let i = balloons.length - 1; i >= 0; i--) {
+      const b = balloons[i];
+      const currentBottom = parseFloat(b.element.style.bottom);
+      if (isNaN(currentBottom)) {
+        b.element.style.bottom = '0px';
+      } else {
+        b.element.style.bottom = currentBottom + b.speed + 'px';
+
+        // If balloon crosses top, remove it (only bomb miss does not reduce lives)
+        if (currentBottom > gameContainer.clientHeight) {
+          b.element.remove();
+          balloons.splice(i, 1);
+          // No life lost on missing balloon
+        }
+      }
+    }
+  }
+
+  function increaseSpeed() {
+    balloonSpeed += 0.3;
+  }
+
+  function endGame() {
+    gameOver = true;
+    alert(`Game Over! Your score is ${score}`);
+  }
+
+  function startGame() {
+    // Reset
+    gameOver = false;
+    score = 0;
+    lives = 3;
+    balloonSpeed = 1.5;
+    scoreBoard.textContent = `Score: ${score}`;
+    updateLives();
+    balloons.forEach(b => b.element.remove());
+    balloons = [];
+
+    // Clear previous intervals
+    clearInterval(spawnInterval);
+    clearInterval(speedIncreaseInterval);
+
+    spawnInterval = setInterval(createBalloon, 800);
+    speedIncreaseInterval = setInterval(increaseSpeed, 10000);
+
+    // Animation loop
+    function gameLoop() {
+      if (!gameOver) {
+        updateBalloons();
+        requestAnimationFrame(gameLoop);
+      }
+    }
+    gameLoop();
+  }
+
+  restartBtn.addEventListener('click', startGame);
+
+  // Start on load
+  startGame();
+</script>
+
+</body>
+</html>
+
+
+

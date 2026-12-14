@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fruit Basket Game 🍎🧺</title>
+  <style>
+    body {
+      background: linear-gradient(to bottom, #a2d2ff, #fff);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      text-align: center;
+      margin: 0;
+      padding: 20px;
+      user-select: none;
+    }
+
+    h1 {
+      margin-bottom: 5px;
+      color: #0077b6;
+      text-shadow: 1px 1px 4px #90e0ef;
+    }
+
+    #score-board {
+      font-size: 24px;
+      margin-bottom: 15px;
+      font-weight: 700;
+      color: #023e8a;
+      text-shadow: 1px 1px 3px #48cae4;
+    }
+
+    #lives {
+      margin-bottom: 15px;
+      font-size: 30px;
+    }
+
+    #lives .heart {
+      margin: 0 8px;
+      transition: transform 0.3s ease;
+      display: inline-block;
+      filter: drop-shadow(1px 1px 1px rgba(0,0,0,0.2));
+    }
+
+    #lives .heart.lost {
+      color: #d00000;
+      transform: scale(0.9) rotate(-10deg);
+    }
+
+    #gameCanvas {
+      background: #caf0f8;
+      display: block;
+      margin: 0 auto;
+      border: 3px solid #0077b6;
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(0, 119, 182, 0.3);
+    }
+  </style>
+</head>
+<body>
+  <h1>🍎 Fruit Basket Game 🧺</h1>
+  <div id="score-board">Score: 0</div>
+  <div id="lives">
+    <span class="heart" id="heart1">❤️</span>
+    <span class="heart" id="heart2">❤️</span>
+    <span class="heart" id="heart3">❤️</span>
+  </div>
+  <canvas id="gameCanvas" width="500" height="600"></canvas>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const scoreBoard = document.getElementById("score-board");
+    const heartsEls = [
+      document.getElementById("heart1"),
+      document.getElementById("heart2"),
+      document.getElementById("heart3"),
+    ];
+
+    // Basket properties
+    const basket = {
+      x: canvas.width / 2 - 70,
+      y: canvas.height - 80,
+      width: 140,
+      height: 70,
+      emoji: "🧺",
+      speed: 8,
+      movingLeft: false,
+      movingRight: false,
+    };
+
+    // Fruits and bombs
+    const fruits = ["🍎", "🍌", "🍇", "🍒", "🍊", "🍉", "🥭", "🍍"];
+    const bomb = "💣";
+
+    let items = []; // falling items (fruits & bombs)
+    let score = 0;
+    let lives = 3;
+    let gameRunning = true;
+    let baseSpeed = 2; // starting speed for falling items
+
+    function drawBasket() {
+      ctx.font = "70px serif";
+      ctx.textAlign = "left";
+      ctx.shadowColor = "rgba(0,0,0,0.3)";
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetX = 3;
+      ctx.shadowOffsetY = 3;
+      ctx.fillText(basket.emoji, basket.x, basket.y + basket.height / 1.1);
+      ctx.shadowColor = "transparent";
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+    }
+
+    function drawItem(item) {
+      ctx.font = "45px serif";
+      ctx.textAlign = "center";
+      ctx.shadowColor = "rgba(0,0,0,0.15)";
+      ctx.shadowBlur = 5;
+      ctx.shadowOffsetX = 2;
+      ctx.shadowOffsetY = 2;
+      ctx.fillText(item.emoji, item.x, item.y);
+      ctx.shadowColor = "transparent";
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+    }
+
+    function createItem() {
+      const isBomb = Math.random() < 0.3;
+      let x;
+
+      if (isBomb) {
+        // Bomb in middle third of canvas width
+        const minX = canvas.width * 0.35;
+        const maxX = canvas.width * 0.65;
+        x = Math.random() * (maxX - minX) + minX;
+      } else {
+        // Fruits on left or right sides
+        if (Math.random() < 0.5) {
+          x = Math.random() * (canvas.width * 0.3 - 30) + 15; // left side
+        } else {
+          x = Math.random() * (canvas.width * 0.3 - 30) + canvas.width * 0.7; // right side
+        }
+      }
+
+      items.push({
+        x,
+        y: 0,
+        speed: baseSpeed + Math.random() * 1.5,
+        emoji: isBomb ? bomb : fruits[Math.floor(Math.random() * fruits.length)],
+        isBomb,
+        radius: 25,
+      });
+    }
+
+    function loseLife() {
+      if (lives > 0) {
+        lives--;
+        heartsEls[lives].classList.add("lost");
+      }
+      if (lives === 0) {
+        gameRunning = false;
+        scoreBoard.textContent = `💥 Game Over! Final Score: ${score}`;
+      }
+    }
+
+    function update() {
+      if (!gameRunning) return;
+
+      // Increase speed every 30 points, but only once per threshold
+      if (score > 0 && score % 30 === 0 && baseSpeed < 2 + Math.floor(score / 30) * 0.5) {
+        baseSpeed += 0.5;
+      }
+
+      if (basket.movingLeft) {
+        basket.x -= basket.speed;
+        if (basket.x < 0) basket.x = 0;
+      }
+      if (basket.movingRight) {
+        basket.x += basket.speed;
+        if (basket.x + basket.width > canvas.width) basket.x = canvas.width - basket.width;
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawBasket();
+
+      for (let i = items.length - 1; i >= 0; i--) {
+        const item = items[i];
+        item.y += item.speed;
+        drawItem(item);
+
+        if (
+          item.y + item.radius > basket.y &&
+          item.x > basket.x &&
+          item.x < basket.x + basket.width
+        ) {
+          if (item.isBomb) {
+            loseLife();
+          } else {
+            score++;
+            scoreBoard.textContent = `Score: ${score}`;
+          }
+          items.splice(i, 1);
+          continue;
+        }
+
+        if (item.y > canvas.height + 40) {
+          items.splice(i, 1);
+        }
+      }
+    }
+
+    function gameLoop() {
+      update();
+      if (gameRunning) {
+        requestAnimationFrame(gameLoop);
+      }
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") basket.movingLeft = true;
+      else if (e.key === "ArrowRight") basket.movingRight = true;
+    });
+
+    document.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowLeft") basket.movingLeft = false;
+      else if (e.key === "ArrowRight") basket.movingRight = false;
+    });
+
+    // Create items every 700 ms
+    setInterval(() => {
+      if (gameRunning) createItem();
+    }, 700);
+
+    gameLoop();
+  </script>
+</body>
+</html>
+
+
+
+
+
